@@ -1,0 +1,776 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>タロット猫ちゃん・星夜篇</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;1,300&family=Noto+Serif+JP:wght@300;400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #060810;
+    --gold: #c9a84c;
+    --gold-light: #e8c96a;
+    --gold-dim: #7a6230;
+    --silver: #b0b8c8;
+    --white: #f0eeea;
+    --card-w: 200px;
+    --card-h: 343px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--black);
+    color: var(--white);
+    font-family: 'Noto Serif JP', serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── 星空背景 ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse at 20% 20%, #0d1540 0%, transparent 60%),
+      radial-gradient(ellipse at 80% 80%, #1a0a2e 0%, transparent 60%),
+      var(--black);
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  #stars-canvas {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+  }
+
+  /* ── ヘッダー ── */
+  header {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 60px 20px 40px;
+  }
+
+  .title-deco {
+    color: var(--gold);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(11px, 1.4vw, 14px);
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    opacity: 0.8;
+  }
+
+  h1 {
+    font-family: 'Cormorant Garamond', serif;
+    font-weight: 300;
+    font-size: clamp(28px, 5vw, 52px);
+    color: var(--gold-light);
+    letter-spacing: 0.15em;
+    line-height: 1.3;
+    text-shadow: 0 0 40px rgba(201,168,76,0.4);
+  }
+
+  .subtitle {
+    margin-top: 12px;
+    font-size: clamp(11px, 1.3vw, 13px);
+    color: var(--silver);
+    letter-spacing: 0.3em;
+    opacity: 0.7;
+  }
+
+  .header-line {
+    width: 120px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    margin: 24px auto;
+  }
+
+  /* ── タブ ── */
+  nav {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 48px;
+  }
+
+  .tab {
+    background: none;
+    border: 1px solid var(--gold-dim);
+    color: var(--gold-dim);
+    font-family: 'Noto Serif JP', serif;
+    font-size: 13px;
+    letter-spacing: 0.2em;
+    padding: 10px 28px;
+    cursor: pointer;
+    transition: all 0.3s;
+  }
+  .tab:first-child { border-right: none; }
+  .tab.active, .tab:hover {
+    background: rgba(201,168,76,0.12);
+    border-color: var(--gold);
+    color: var(--gold-light);
+  }
+
+  /* ── ギャラリー ── */
+  #view-gallery {
+    position: relative;
+    z-index: 10;
+    max-width: 1300px;
+    margin: 0 auto;
+    padding: 0 24px 80px;
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(var(--card-w), 1fr));
+    gap: 24px;
+    justify-items: center;
+  }
+
+  .gallery-card {
+    width: var(--card-w);
+    cursor: pointer;
+    transition: transform 0.35s cubic-bezier(.22,.68,0,1.2);
+  }
+  .gallery-card:hover { transform: translateY(-8px) scale(1.03); }
+
+  .gallery-card .frame {
+    width: var(--card-w);
+    height: var(--card-h);
+    border: 1px solid var(--gold-dim);
+    position: relative;
+    overflow: hidden;
+    background: #0a0c18;
+  }
+  .gallery-card .frame::before,
+  .gallery-card .frame::after {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(201,168,76,0.2);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .gallery-card .frame::after {
+    inset: 10px;
+    border-color: rgba(201,168,76,0.1);
+  }
+
+  .gallery-card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    transition: opacity 0.4s;
+  }
+  .gallery-card img.loading { opacity: 0; }
+  .gallery-card img.loaded { opacity: 1; }
+
+  .card-label {
+    text-align: center;
+    margin-top: 10px;
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 12px;
+    color: var(--gold-dim);
+    letter-spacing: 0.2em;
+    transition: color 0.3s;
+  }
+  .gallery-card:hover .card-label { color: var(--gold); }
+
+  /* ── ワンオラクル ── */
+  #view-oracle {
+    position: relative;
+    z-index: 10;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 0 24px 80px;
+    min-height: 60vh;
+  }
+
+  .oracle-intro {
+    text-align: center;
+    max-width: 480px;
+    margin-bottom: 40px;
+    font-size: 14px;
+    line-height: 2;
+    color: var(--silver);
+    opacity: 0.8;
+  }
+
+  .draw-btn {
+    background: none;
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 18px;
+    letter-spacing: 0.4em;
+    padding: 16px 48px;
+    cursor: pointer;
+    position: relative;
+    transition: all 0.4s;
+    margin-bottom: 60px;
+  }
+  .draw-btn::before {
+    content: '';
+    position: absolute;
+    inset: -4px;
+    border: 1px solid rgba(201,168,76,0.3);
+  }
+  .draw-btn:hover {
+    background: rgba(201,168,76,0.1);
+    box-shadow: 0 0 30px rgba(201,168,76,0.2);
+  }
+
+  #oracle-result {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    animation: fadeUp 0.8s ease forwards;
+  }
+  #oracle-result.show { display: flex; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .oracle-card-wrap {
+    width: 260px;
+    height: 446px;
+    border: 1px solid var(--gold);
+    position: relative;
+    overflow: hidden;
+    box-shadow: 0 0 60px rgba(201,168,76,0.15), 0 0 120px rgba(201,168,76,0.07);
+    margin-bottom: 40px;
+  }
+  .oracle-card-wrap::before,
+  .oracle-card-wrap::after {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border: 1px solid rgba(201,168,76,0.3);
+    pointer-events: none;
+    z-index: 2;
+  }
+  .oracle-card-wrap::after {
+    inset: 14px;
+    border-color: rgba(201,168,76,0.15);
+  }
+
+  .oracle-card-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .oracle-card-wrap.reversed img {
+    transform: rotate(180deg);
+  }
+  .oracle-card-wrap.reversed::after {
+    content: '逆位置';
+    position: absolute;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--gold-dim);
+    background: rgba(6,8,16,0.8);
+    padding: 3px 10px;
+    z-index: 3;
+    border: none;
+    inset: auto;
+    width: auto;
+    height: auto;
+  }
+
+  .oracle-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 28px;
+    color: var(--gold-light);
+    letter-spacing: 0.2em;
+    text-align: center;
+    margin-bottom: 8px;
+  }
+  .oracle-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 13px;
+    color: var(--gold-dim);
+    letter-spacing: 0.4em;
+    text-align: center;
+    margin-bottom: 32px;
+  }
+
+  .oracle-text {
+    max-width: 560px;
+    font-size: 14px;
+    line-height: 2.2;
+    color: var(--silver);
+    text-align: justify;
+    border-top: 1px solid rgba(201,168,76,0.2);
+    padding-top: 28px;
+  }
+
+  /* ── モーダル ── */
+  #modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(6,8,16,0.9);
+    z-index: 100;
+    backdrop-filter: blur(6px);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  #modal-overlay.open { display: flex; }
+
+  .modal-box {
+    background: #0c0e1a;
+    border: 1px solid var(--gold-dim);
+    max-width: 860px;
+    width: 100%;
+    max-height: 90vh;
+    overflow-y: auto;
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 0;
+    animation: fadeUp 0.4s ease;
+    position: relative;
+  }
+
+  .modal-img-col {
+    padding: 32px 24px;
+    border-right: 1px solid rgba(201,168,76,0.2);
+  }
+
+  .modal-img-wrap {
+    width: 100%;
+    aspect-ratio: 7/12;
+    overflow: hidden;
+    border: 1px solid var(--gold-dim);
+    position: relative;
+  }
+  .modal-img-wrap::before {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border: 1px solid rgba(201,168,76,0.25);
+    z-index: 2;
+    pointer-events: none;
+  }
+  .modal-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+
+  .modal-text-col {
+    padding: 40px 36px;
+    overflow-y: auto;
+  }
+
+  .modal-roman {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 12px;
+    letter-spacing: 0.5em;
+    color: var(--gold-dim);
+    margin-bottom: 8px;
+  }
+
+  .modal-name {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 32px;
+    font-weight: 300;
+    color: var(--gold-light);
+    letter-spacing: 0.15em;
+    margin-bottom: 4px;
+  }
+  .modal-name-ja {
+    font-size: 15px;
+    color: var(--silver);
+    letter-spacing: 0.3em;
+    margin-bottom: 28px;
+    opacity: 0.7;
+  }
+
+  .modal-divider {
+    width: 60px;
+    height: 1px;
+    background: linear-gradient(90deg, var(--gold), transparent);
+    margin-bottom: 24px;
+  }
+
+  .modal-desc {
+    font-size: 13.5px;
+    line-height: 2.2;
+    color: var(--silver);
+    opacity: 0.85;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 16px;
+    right: 20px;
+    background: none;
+    border: none;
+    color: var(--gold-dim);
+    font-size: 22px;
+    cursor: pointer;
+    font-family: 'Cormorant Garamond', serif;
+    transition: color 0.3s;
+    z-index: 10;
+  }
+  .modal-close:hover { color: var(--gold); }
+
+  /* ── フッター ── */
+  footer {
+    position: relative;
+    z-index: 10;
+    text-align: center;
+    padding: 40px 20px;
+    border-top: 1px solid rgba(201,168,76,0.1);
+    font-size: 11px;
+    letter-spacing: 0.3em;
+    color: var(--gold-dim);
+    opacity: 0.6;
+  }
+
+  /* ── ユーティリティ ── */
+  .hidden { display: none !important; }
+
+  @media (max-width: 600px) {
+    .modal-box {
+      grid-template-columns: 1fr;
+    }
+    .modal-img-col {
+      border-right: none;
+      border-bottom: 1px solid rgba(201,168,76,0.2);
+      padding: 24px;
+    }
+    .modal-img-wrap {
+      max-width: 200px;
+      margin: 0 auto;
+    }
+    .modal-text-col { padding: 24px; }
+    :root { --card-w: 160px; --card-h: 274px; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="stars-canvas"></canvas>
+
+<header>
+  <p class="title-deco">Major Arcana ✦ XXII Cards</p>
+  <h1>タロット猫ちゃん<br>星 夜 篇</h1>
+  <p class="subtitle">もう一つの大アルカナ、夜の22匹</p>
+  <div class="header-line"></div>
+  <p style="font-size:11px;letter-spacing:0.3em;color:var(--gold-dim);opacity:0.6;">Claude(Anthropic) ✦ Gemini(Google) ✦ 編集・構成:無限納豆</p>
+</header>
+
+<nav>
+  <button class="tab active" data-view="gallery">一 覧</button>
+  <button class="tab" data-view="oracle">ワンオラクル</button>
+</nav>
+
+<!-- ギャラリー -->
+<div id="view-gallery">
+  <div class="gallery-grid" id="gallery-grid"></div>
+</div>
+
+<!-- ワンオラクル -->
+<div id="view-oracle" class="hidden">
+  <p class="oracle-intro">
+    夜の猫たちが、あなたの問いに答えます。<br>
+    心に問いを浮かべ、カードを引いてください。
+  </p>
+  <button class="draw-btn" id="draw-btn">✦ カードを引く ✦</button>
+  <div id="oracle-result">
+    <div class="oracle-card-wrap" id="oracle-card-wrap">
+      <img id="oracle-img" src="" alt="">
+    </div>
+    <p class="oracle-name" id="oracle-name"></p>
+    <p class="oracle-num" id="oracle-num"></p>
+    <p class="oracle-text" id="oracle-text"></p>
+  </div>
+</div>
+
+<!-- モーダル -->
+<div id="modal-overlay">
+  <div class="modal-box">
+    <button class="modal-close" id="modal-close">✕</button>
+    <div class="modal-img-col">
+      <div class="modal-img-wrap">
+        <img id="modal-img" src="" alt="">
+      </div>
+    </div>
+    <div class="modal-text-col">
+      <p class="modal-roman" id="modal-roman"></p>
+      <p class="modal-name" id="modal-name"></p>
+      <p class="modal-name-ja" id="modal-name-ja"></p>
+      <div class="modal-divider"></div>
+      <p class="modal-desc" id="modal-desc"></p>
+    </div>
+  </div>
+</div>
+
+<footer>
+  <p>タロット猫ちゃん・星夜篇 ✦ 無限納豆</p>
+</footer>
+
+<script>
+// ── カードデータ ──
+const CARDS = [
+  {
+    num: "0", roman: "0. THE FOOL", name: "THE FOOL", ja: "愚者",
+    img: "https://assets.st-note.com/img/1778070513-yBzxgWhmAo2HF1Gw7qZ6LDrn.png",
+    desc: "崖のへりに座る、白い短毛の猫。目を閉じて、片足を上げかけている。これから踏み出すのか、それともすでに踏み出したのか、判然としない。脇には旅の包みが置かれていて、その横でタンポポの綿毛が風に飛ばされていく。\n\n伝統的な〈愚者〉は、空を見上げる能天気な旅人だ。しかしこの夜の愚者は、目を閉じている。見ていないのではなく、見る必要がない、という顔。タンポポの種子が空へ飛び去るのと、自分が崖から踏み出すのは、同じ動作なのだと知っている。\n\n足元には小さな野花が咲き、頭上には三日月。星座の線が空を縫っている。0番──すべての始まり、しかし終わりでもある番号。"
+  },
+  {
+    num: "I", roman: "I. THE MAGICIAN", name: "THE MAGICIAN", ja: "魔術師",
+    img: "https://assets.st-note.com/img/1778070586-IfASY7NziyjtZ5KBDend9sV4.png",
+    desc: "シャム猫の魔術師。シールポイントの鋭い顔と、深いブルーの瞳。両足で立ち、片手を天に、片手を地に。頭上に金色の無限大記号（レムニスケート）が浮かんでいる。\n\nシャム猫を選んだのは、聡明さの象徴として。猫の中でもとりわけ目つきが知的で、言葉を理解しているのではないかと錯覚させる。足元の石の祭壇には、四大スートが並んでいる。ワンド、カップ、ソード、ペンタクル。両脇には深紅の薔薇と白い百合が絡まっている。\n\n魔術とは、世界を一度言葉にしてから、もう一度物に戻すこと。シャム猫の青い瞳は、その往復の途中をじっと見ている。"
+  },
+  {
+    num: "II", roman: "II. THE HIGH PRIESTESS", name: "THE HIGH PRIESTESS", ja: "女教皇",
+    img: "https://assets.st-note.com/img/1778070677-sQVGAEj7gNieJX40TCqIdZbu.png",
+    desc: "ロシアンブルー。半目で正面を見据える銀の猫。このカードは、シリーズの中で最初に「これだ」と決まった一枚だった。\n\n両脇に二本の柱。左が黒、右が白。陰陽。柱の間にはザクロのタペストリーが下がり、頭上には金色に光る三日月。\n\n〈魔術師〉が昼の能動なら、〈女教皇〉は夜の受動。語らぬ知。エメラルドの瞳が、星屑の中で静かに光る。"
+  },
+  {
+    num: "III", roman: "III. THE EMPRESS", name: "THE EMPRESS", ja: "女帝",
+    img: "https://assets.st-note.com/img/1778070709-3vQlWmDT1hMqIEByLFPwCJjp.png",
+    desc: "短毛の三毛猫の女帝。頭には麦と小花の冠。玉座には女性記号（♀）が彫られ、肘掛けには小さなハート。背景には薔薇とザクロが咲き乱れ、星空の中を金色の小川が流れていく。\n\n母性は、ふくよかさで表すものではなく、品格で表すものだから。三毛猫の緑の瞳が、満ち足りて、しかし誇示しない。\n\n豊穣のカードである。しかし、夜の豊穣だ。実るものは静かに実り、注がれるものは静かに注がれる。"
+  },
+  {
+    num: "IV", roman: "IV. THE EMPEROR", name: "THE EMPEROR", ja: "皇帝",
+    img: "https://assets.st-note.com/img/1778070996-STurvNn3Li2sbZ57qYdxtER0.png",
+    desc: "茶トラの皇帝。両肘を玉座のアームレストに置き、まっすぐ前を見据える。猫の顔は、しかめ面ではなく、静かな威厳。\n\n玉座の上部に二つの牡羊の頭、足元にもう二つ、計四つの牡羊。左右に城塞、背後には岩山。すべてが石と金属でできた、硬質な世界。花は一切登場しない。\n\n皇帝は、夜の山。動かないもの、決断するもの、責任を負うもの。茶トラの琥珀色の瞳が、星空を背に、揺るがない。"
+  },
+  {
+    num: "V", roman: "V. THE HIEROPHANT", name: "THE HIEROPHANT", ja: "教皇",
+    img: "https://assets.st-note.com/img/1778071025-2liIUXDeGQFxCVOk7py1bgnw.png",
+    desc: "シルバータビーの老師。頭には三層の教皇冠、身には深紅と金の儀礼装束。片手を上げて祝福のしぐさ、もう片手に三重十字の杖。\n\n足元に二匹の弟子猫──黒と白。間に金と銀の鍵が交差して置かれている。背後には大聖堂のヴォールト天井と、薔薇窓のステンドグラス。\n\n教皇は、型のカードだ。継承、伝達、儀式。古いものを新しい者に渡す役。シルバータビーの落ち着いた佇まいが、まさに「型」を体現している。"
+  },
+  {
+    num: "VI", roman: "VI. THE LOVERS", name: "THE LOVERS", ja: "恋人",
+    img: "https://assets.st-note.com/img/1778071050-eIPYRZzuowy2XncWNjA9m3V6.png",
+    desc: "漆黒の猫と純白の猫。鼻先が触れ合う距離で、向き合っている。頭上に翼を広げた天使猫。背後の左には知恵の樹、右には生命の樹。\n\n猫の世界に「結婚」という制度はない。あるのはただ、鼻先を合わせるかどうか、という選択だけ。陰と陽が出会う瞬間。\n\n星屑の夜の中で、二匹の輪郭が金色に縁取られて光る。"
+  },
+  {
+    num: "VII", roman: "VII. THE CHARIOT", name: "THE CHARIOT", ja: "戦車",
+    img: "https://assets.st-note.com/img/1778071074-ZHg7IrB02efTvFKVu9LNGciQ.png",
+    desc: "エジプシャンマウの戦士。斑点模様の毛並みが、夜の戦士に似つかわしい。金の戦車に乗り、星の冠の小兜を被って、緑の瞳で前を見据える。\n\n戦車を引くのは、二匹のスフィンクス猫（黒と白）。タロットの〈戦車〉が古代の戦車競技に由来することを思えば、この配役には必然性がある。\n\n意志の力で前に進む、というカード。猫が前を見据える姿は、これほどまでに凛々しい。"
+  },
+  {
+    num: "VIII", roman: "VIII. STRENGTH", name: "STRENGTH", ja: "力",
+    img: "https://assets.st-note.com/img/1778071109-b5sHhCdwvi9z1LOcQZXFoEUx.png",
+    desc: "クリーム色の華奢な猫が、巨大な金獅子の鼻に、そっと前足を添えている。獅子は目を細めて、なされるがままになっている。\n\n力とは、腕力ではない。柔よく剛を制す。本当に強いものは、強さを誇示しない。猫が獅子を支配しているのではなく、獅子が自ら従っている。\n\n夜の星空の中で、白い薔薇が静かに咲き、金の草が揺れる。シリーズの中で最も癒される一枚。"
+  },
+  {
+    num: "IX", roman: "IX. THE HERMIT", name: "THE HERMIT", ja: "隠者",
+    img: "https://assets.st-note.com/img/1778071142-uBDzY5CaLKWlcsS6Nif13bJI.png",
+    desc: "シルバーグレーの賢者。雪山の頂で、ランタンを掲げる。長いフードの下から、ピョコッと耳が出ている。\n\nランタンの中には金色の六芒星。眼下の谷に、ぽつぽつと村の灯り。猫はそれを見下ろしているのか、それとも見ていないのか。半目の表情からは判然としない。\n\n孤独と知恵のカード。星空の中で、たった一つのランタンの光が、自分自身を照らしている。"
+  },
+  {
+    num: "X", roman: "X. WHEEL OF FORTUNE", name: "WHEEL OF FORTUNE", ja: "運命の輪",
+    img: "https://assets.st-note.com/img/1778071169-Yerdk8sAFgzcHvUDPIpwWXnE.png",
+    desc: "中央には、肉球マンダラを核とした金の巨大な輪。輪の周りに四匹のキジトラの小猫が配されている。上で冠を戴いて勝ち誇る猫、下でひっくり返って落ちる猫、左で登る猫、右で降りる猫。\n\n四隅には伝統的な四聖獣──すべて猫または猫風に翻訳されて、本を読んでいる。\n\n運命は回り続ける。しかし回り続ける運命を、外から眺めて学ぶ存在もまた、いる。輪の中の四匹と、輪の外の四匹。この二重構造こそ、〈運命の輪〉の本質だ。"
+  },
+  {
+    num: "XI", roman: "XI. JUSTICE", name: "JUSTICE", ja: "正義",
+    img: "https://assets.st-note.com/img/1778071274-X3TjVAeWSn54kIl2Rp78fcDJ.png",
+    desc: "緑の瞳の黒猫が、金の天秤を掲げる。後ろに満月が光輪のように後光を作り、左右に石の柱。足元には睡蓮と鳶尾、そして剣が一本。\n\n黒猫の漆黒の毛並みが、夜の闇と同化しながら、しかし瞳の緑だけが鋭く光っている。すべてを見ている、という眼差し。天秤は完全に水平を保っている。\n\n猫は元来、人の規範に従わない生き物だから。しかしだからこそ、人の規範を超えた場所で、最も公正に裁ける存在なのかもしれない。"
+  },
+  {
+    num: "XII", roman: "XII. THE HANGED MAN", name: "THE HANGED MAN", ja: "吊られた男",
+    img: "https://assets.st-note.com/img/1778071303-6hixwRNbFjcaGOY402sQJDWm.png",
+    desc: "アビシニアン。逆さまに吊られて、しかし苦しんでいない。赤茶色のティックドコートが、星空の中で美しく光る。頭の周りに金色の光輪。表情は穏やかで、瞑想しているようにも見える。\n\nこのカードは「視点の逆転」を意味する。普通の世界の見方を、いったん手放して、逆さから見てみる。\n\n逆さまの世界で、吊られた猫だけが、本当はまっすぐに立っているのかもしれない。"
+  },
+  {
+    num: "XIII", roman: "XIII. DEATH", name: "DEATH", ja: "死神",
+    img: "https://assets.st-note.com/img/1778071341-CwUKg0FS7DbXqMO5BRP9ktYy.png",
+    desc: "漆黒の猫が、影のような黒豹に乗って進む。骸骨は描かなかった。骸骨は猫には似合わない。代わりに、漆黒の毛並みの猫を死神とした。手には白薔薇の旗。\n\n背景には、左に沈む夕日と、右に昇る朝日が同時に存在している。終わりと始まりが同じ画面に共存する構図。\n\n猫は本来、九つの命を持つ生き物。死を恐れる必要のない存在が、死を運ぶ。だからこの一枚は、不思議と優しい。"
+  },
+  {
+    num: "XIV", roman: "XIV. TEMPERANCE", name: "TEMPERANCE", ja: "節制",
+    img: "https://assets.st-note.com/img/1778071380-QzmMAPYNI3Z168TXuFWEypxk.png",
+    desc: "ハチワレ猫（黒白二色）の天使。白い翼を広げて、両手に二つの金の杯を持ち、その間を金色の液体が流れている。片足は星屑の水に、片足は金色の地に。\n\nハチワレ猫を選んだのは、模様そのものが「二つのものの調和」を体現しているから。黒と白がはっきり分かれ、しかし一匹の中で共存している。\n\nバランスとは静止ではなく、運動の中の均衡だ。"
+  },
+  {
+    num: "XV", roman: "XV. THE DEVIL", name: "THE DEVIL", ja: "悪魔",
+    img: "https://assets.st-note.com/img/1778071402-IPKQRjYmqXo9lvJthwDW5xkf.png",
+    desc: "コウモリの翼と山羊の角を持つ巨大な黒猫を、玉座に据える。金色に光る瞳、片手を爪を立てて上げ、頭上には逆五芒星。\n\n足元に二匹の小猫──黒と灰色──が鎖でつながれている。ただしよく見ると、鎖は緩く、首輪も緩く、いつでも抜け出せそうだ。本当に縛っているのは、悪魔ではなく、自分自身なのだ。\n\n右奥の洞窟の先に、わずかな星明かりが見える。出口は、ある。鎖を外す気になれば、いつでも。"
+  },
+  {
+    num: "XVI", roman: "XVI. THE TOWER", name: "THE TOWER", ja: "塔",
+    img: "https://assets.st-note.com/img/1778071430-GgPyre7MpzY6FBl28TDJoCmQ.png",
+    desc: "雷に打たれて崩れる塔。窓から二匹のキジトラが転落していく。しかしよく見ると、二匹は空中でしっかり四つ足を整えていて、慌てていない。\n\n塔の天辺から金の冠が落ちる。火炎が金と紅で吹き上がる。雷光は金の閃光となって、星空を切り裂く。\n\n崩れることでしか、見えてこないものがある。崩れる塔の手前で、二匹の猫は、これから始まる新しい場所への着地を、もう体勢で覚悟している。"
+  },
+  {
+    num: "XVII", roman: "XVII. THE STAR", name: "THE STAR", ja: "星",
+    img: "https://assets.st-note.com/img/1778071455-aiEmG2RQTdzbtoPZMYBnHNU9.png",
+    desc: "水辺で水を注ぐ、白い若猫。薄絹のヴェールをまとい、二つの金の水差しから水を注ぐ。片方は星屑の池へ、片方は金の草地へ。\n\n〈塔〉の破壊の後に〈星〉の癒しが来る、というタロットの並びは、繰り返し読むほどに泣ける。頭上には大きな八芒星と、それを囲む七つの小さな星。\n\n失ったものは戻らない。しかし、失ったところに、また新しい水が注がれる。それを誰も見ていなくても、猫は黙って水を注ぐ。星だけが、それを見ている。"
+  },
+  {
+    num: "XVIII", roman: "XVIII. THE MOON", name: "THE MOON", ja: "月",
+    img: "https://assets.st-note.com/img/1778071482-bZT19tmAn5H6DxUdM4kFaf7r.png",
+    desc: "満月の夜。月には人の顔が彫り込まれ、金色の雫が滴り落ちている。二匹の銀タビーの猫が、月に向かって吠えている。同じ猫種でも、文明の側と野生の側に分かれている。\n\n二匹の間の池から、金色に透ける化け猫（妖怪猫）が現れている。月の光に照らされて、猫の影が妖怪化する、という日本的なモチーフ。\n\n幻想、無意識、不安。理性の光ではなく、月の光が照らす世界。"
+  },
+  {
+    num: "XIX", roman: "XIX. THE SUN", name: "THE SUN", ja: "太陽",
+    img: "https://assets.st-note.com/img/1778071530-YljFTXVQndafxzWwM1sH2SuG.png",
+    desc: "白い短毛の猫が、両足で立ち、両前足を高く掲げて、太陽を掴もうとしている。目を閉じて、満面の笑顔。下半身は向日葵畑に隠れていて、画面下半分が黄金の花で埋め尽くされている。\n\n夜の中の太陽──というのは矛盾している。しかしタロットの〈太陽〉は、内なる確信の象徴だ。たとえ夜の中であっても、その光は失われない。\n\n閉じた目の奥で、猫は太陽を見ている。"
+  },
+  {
+    num: "XX", roman: "XX. JUDGEMENT", name: "JUDGEMENT", ja: "審判",
+    img: "https://assets.st-note.com/img/1778071558-ev8MFcApNDwU5sjyWQz7oCLP.png",
+    desc: "天使猫が金の雲の上から、長いラッパを吹いている。ラッパには小さな旗が結ばれていて、白地に深紅の肉球マークが描かれている。\n\n地面に置かれた石の棺から三匹の猫が起き上がる。一匹は伸びをしている。もう一匹は空を見上げ、三匹目は両前足を高く上げて迎える姿勢。\n\n猫は九つの命を持つ生き物。復活が日常的な存在なのだ。地平線には、夜が明ける気配。朝焼けの薔薇色が、星空の下端を染めている。"
+  },
+  {
+    num: "XXI", roman: "XXI. THE WORLD", name: "THE WORLD", ja: "世界",
+    img: "https://assets.st-note.com/img/1778071575-R3fHbK7lU2NSkgVI0hT9YMCu.png",
+    desc: "最後のカード。中央に大きな月桂樹の輪、上下に深紅のリボンが結ばれている。輪の中で、三毛猫が両前足に金の短杖を持って踊っている。薄絹のヴェールをまとい、穏やかな勝利の表情。\n\n四隅には四聖獣──天使猫、鷲猫、獅子猫、牛猫。X番〈運命の輪〉の四隅と呼応することで、タロットの旅が円環を閉じる。\n\n〈愚者〉が崖から始めた旅が、ここで一巡して帰ってくる。旅は、終わらない。"
+  }
+];
+
+// ── 星空 ──
+(function initStars() {
+  const canvas = document.getElementById('stars-canvas');
+  const ctx = canvas.getContext('2d');
+  let stars = [];
+
+  function resize() {
+    canvas.width  = window.innerWidth;
+    canvas.height = document.body.scrollHeight || window.innerHeight;
+  }
+
+  function createStars(n) {
+    stars = [];
+    for (let i = 0; i < n; i++) {
+      stars.push({
+        x: Math.random() * canvas.width,
+        y: Math.random() * canvas.height,
+        r: Math.random() * 1.2 + 0.2,
+        o: Math.random() * 0.7 + 0.1,
+        speed: Math.random() * 0.4 + 0.1,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+  }
+
+  let frame = 0;
+  function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    const t = frame * 0.01;
+    stars.forEach(s => {
+      const o = s.o * (0.7 + 0.3 * Math.sin(t * s.speed + s.phase));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = `rgba(232,201,106,${o})`;
+      ctx.fill();
+    });
+    frame++;
+    requestAnimationFrame(draw);
+  }
+
+  resize();
+  createStars(220);
+  draw();
+  window.addEventListener('resize', () => { resize(); createStars(220); });
+})();
+
+// ── タブ切り替え ──
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    const v = btn.dataset.view;
+    document.getElementById('view-gallery').classList.toggle('hidden', v !== 'gallery');
+    document.getElementById('view-oracle').classList.toggle('hidden',  v !== 'oracle');
+  });
+});
+
+// ── ギャラリー描画 ──
+const grid = document.getElementById('gallery-grid');
+CARDS.forEach((c, i) => {
+  const wrap = document.createElement('div');
+  wrap.className = 'gallery-card';
+  wrap.innerHTML = `
+    <div class="frame">
+      <img class="loading" src="${c.img}" alt="${c.ja}" referrerpolicy="no-referrer">
+    </div>
+    <p class="card-label">${c.roman}</p>
+  `;
+  const img = wrap.querySelector('img');
+  img.referrerPolicy = 'no-referrer';
+  img.loading = 'eager';
+  img.addEventListener('load',  () => img.classList.replace('loading','loaded'));
+  img.addEventListener('error', () => img.classList.replace('loading','loaded'));
+  wrap.addEventListener('click', () => openModal(i));
+  grid.appendChild(wrap);
+});
+
+// ── モーダル ──
+function openModal(i) {
+  const c = CARDS[i];
+  document.getElementById('modal-img').src     = c.img;
+  document.getElementById('modal-img').referrerPolicy = 'no-referrer';
+  document.getElementById('modal-roman').textContent   = c.roman;
+  document.getElementById('modal-name').textContent    = c.name;
+  document.getElementById('modal-name-ja').textContent = `〈${c.ja}〉`;
+  document.getElementById('modal-desc').innerHTML =
+    c.desc.split('\n\n').map(p => `<p style="margin-bottom:1.4em">${p}</p>`).join('');
+  document.getElementById('modal-overlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+document.getElementById('modal-close').addEventListener('click', closeModal);
+document.getElementById('modal-overlay').addEventListener('click', e => {
+  if (e.target === document.getElementById('modal-overlay')) closeModal();
+});
+function closeModal() {
+  document.getElementById('modal-overlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+
+// ── ワンオラクル ──
+document.getElementById('draw-btn').addEventListener('click', () => {
+  const idx = Math.floor(Math.random() * CARDS.length);
+  const rev = Math.random() < 0.35; // 35% chance reversed
+  const c = CARDS[idx];
+
+  const result = document.getElementById('oracle-result');
+  const wrap   = document.getElementById('oracle-card-wrap');
+
+  result.classList.remove('show');
+  wrap.classList.remove('reversed');
+
+  setTimeout(() => {
+    document.getElementById('oracle-img').src  = c.img;
+    document.getElementById('oracle-img').referrerPolicy = 'no-referrer';
+    document.getElementById('oracle-name').textContent = `${c.name} ／ 〈${c.ja}〉`;
+    document.getElementById('oracle-num').textContent  =
+      rev ? `${c.roman}  ─  逆位置` : `${c.roman}  ─  正位置`;
+    document.getElementById('oracle-text').innerHTML =
+      c.desc.split('\n\n').map(p => `<p style="margin-bottom:1.2em">${p}</p>`).join('');
+    if (rev) wrap.classList.add('reversed');
+    result.classList.add('show');
+  }, 120);
+});
+</script>
+</body>
+</html>
